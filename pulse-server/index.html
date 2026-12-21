@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пульс — мессенджер</title>
+<style>
+:root{
+  --bg:#0f1220; --panel:#171b2e; --panel2:#1e2338; --line:#2a3050;
+  --text:#e8eaf6; --muted:#9aa0c3; --accent:#7c5cff; --accent2:#4f8cff;
+  --green:#3ddc84;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:radial-gradient(1200px 800px at 20% -10%,#2b2461 0%,var(--bg) 55%);color:var(--text);height:100vh;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100vh}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;background:rgba(15,18,32,.7);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.logo{font-weight:700;font-size:20px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.me{margin-left:auto;color:var(--muted);font-size:14px}
+#logout{background:none;border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:6px 12px;cursor:pointer}
+main{display:flex;flex:1;min-height:0}
+aside{width:300px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#contacts{flex:1;overflow-y:auto;padding:8px}
+.contact{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;cursor:pointer}
+.contact:hover{background:var(--panel2)}
+.contact.active{background:linear-gradient(90deg,rgba(124,92,255,.25),rgba(79,140,255,.12))}
+.avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;color:#fff;flex:none;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.dot{width:9px;height:9px;border-radius:50%;background:#555;margin-left:auto;flex:none}
+.dot.online{background:var(--green);box-shadow:0 0 6px var(--green)}
+.contact .name{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat{flex:1;display:flex;flex-direction:column;min-width:0}
+.chat-head{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;background:rgba(15,18,32,.5)}
+.chat-head .avatar{width:36px;height:36px;font-size:14px}
+#msgs{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex}
+.row.me{justify-content:flex-end}
+.bubble{max-width:65%;padding:10px 14px;border-radius:16px;background:var(--panel2);font-size:14px;line-height:1.45;word-wrap:break-word;white-space:pre-wrap}
+.row.me .bubble{background:linear-gradient(135deg,#5b3df5,#7a5cff)}
+.bubble .time{display:block;font-size:10px;opacity:.6;margin-top:4px;text-align:right}
+.composer{display:flex;gap:10px;padding:14px;border-top:1px solid var(--line);background:var(--panel)}
+.composer input{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--text);font-size:14px;outline:none}
+.composer input:focus{border-color:var(--accent)}
+.composer button{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:12px;color:#fff;font-weight:600;padding:0 22px;cursor:pointer}
+.placeholder{margin:auto;color:var(--muted)}
+#auth{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,12,22,.75);backdrop-filter:blur(6px)}
+.card{width:360px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.card h1{margin:0 0 4px;font-size:22px}
+.card p{margin:0 0 18px;color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tabs button{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--muted);cursor:pointer;font-weight:600}
+.tabs button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent}
+.card input{width:100%;margin-bottom:12px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 12px;color:var(--text);outline:none}
+.card .go{width:100%;padding:12px;border:none;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:700;cursor:pointer}
+.err{color:#ff7a7a;font-size:13px;min-height:18px;margin:6px 0 2px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="auth" class="hidden">
+  <div class="card">
+    <h1>Пульс</h1>
+    <p>Онлайн-мессенджер. Зарегистрируйся — и общайся с другими пользователями сервера в реальном времени.</p>
+    <div class="tabs">
+      <button id="tab-login" class="on">Вход</button>
+      <button id="tab-register">Регистрация</button>
+    </div>
+    <input id="a-name" placeholder="Имя" maxlength="30">
+    <input id="a-pass" type="password" placeholder="Пароль">
+    <div class="err" id="a-err"></div>
+    <button class="go" id="a-go">Войти</button>
+  </div>
+</div>
+<div id="app" class="hidden">
+  <header>
+    <span class="logo">Пульс</span>
+    <span class="me" id="me-name"></span>
+    <button id="logout">Выйти</button>
+  </header>
+  <main>
+    <aside><div id="contacts"></div></aside>
+    <section class="chat">
+      <div id="chat-empty" class="placeholder">Выбери контакт — и начнём разговор</div>
+      <div id="chat-view" class="hidden">
+        <div class="chat-head">
+          <div class="avatar" id="c-avatar">?</div>
+          <div>
+            <div id="c-name" style="font-weight:600"></div>
+            <div id="c-status" style="font-size:12px;color:var(--muted)"></div>
+          </div>
+        </div>
+        <div id="msgs"></div>
+        <div class="composer">
+          <input id="m-input" placeholder="Сообщение…" maxlength="4000" autocomplete="off">
+          <button id="m-send">Отправить</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let me = null, ws = null, users = [], online = new Set(), chats = {}, peer = null, mode = "login";
+
+function esc(t){ const d = document.createElement("div"); d.textContent = t; return d.innerHTML; }
+function letter(n){ return (n || "?").trim().charAt(0).toUpperCase(); }
+function hhmm(ts){
+  const d = new Date(ts);
+  return isNaN(d) ? "" : d.toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"});
+}
+async function api(path, opts){
+  const r = await fetch(path, opts);
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(j.detail || "Ошибка");
+  return j;
+}
+
+function renderContacts(){
+  const c = $("contacts"); c.innerHTML = "";
+  users.forEach(u => {
+    const d = document.createElement("div");
+    d.className = "contact" + (peer === u.id ? " active" : "");
+    d.innerHTML = '<div class="avatar">' + esc(letter(u.name)) + "</div>"
+      + '<div class="name">' + esc(u.name) + "</div>"
+      + '<div class="dot' + (online.has(u.id) ? " online" : "") + '"></div>';
+    d.onclick = () => openChat(u.id);
+    c.appendChild(d);
+  });
+  if(peer != null) updateChatHead();
+}
+
+function updateChatHead(){
+  const u = users.find(x => x.id === peer);
+  if(!u) return;
+  $("c-avatar").textContent = letter(u.name);
+  $("c-name").textContent = u.name;
+  $("c-status").textContent = online.has(u.id) ? "в сети" : "не в сети";
+}
+
+async function loadUsers(){
+  const j = await api("/api/chats");
+  users = j.users;
+  online = new Set(users.filter(u => u.online).map(u => u.id));
+  chats = j.chats || {};
+  renderContacts();
+}
+
+async function openChat(id){
+  peer = id;
+  $("chat-empty").classList.add("hidden");
+  const v = $("chat-view"); v.classList.remove("hidden"); v.style.display = "flex";
+  updateChatHead(); renderContacts();
+  const j = await api("/api/messages/" + id);
+  const box = $("msgs"); box.innerHTML = "";
+  j.messages.forEach(m => addMsg(m, m.from === me.id));
+  box.scrollTop = box.scrollHeight;
+}
+
+function addMsg(m, own){
+  const row = document.createElement("div");
+  row.className = "row" + (own ? " me" : "");
+  const b = document.createElement("div");
+  b.className = "bubble";
+  b.textContent = m.text;
+  const t = document.createElement("span");
+  t.className = "time"; t.textContent = hhmm(m.ts);
+  b.appendChild(t);
+  row.appendChild(b);
+  $("msgs").appendChild(row);
+  $("msgs").scrollTop = $("msgs").scrollHeight;
+}
+
+function connect(){
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(proto + "://" + location.host + "/ws");
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if(m.type === "presence"){ online = new Set(m.online); renderContacts(); }
+    if(m.type === "msg"){
+      const other = m.from === me.id ? m.to : m.from;
+      if(m.from !== me.id && peer === m.from) addMsg(m, false);
+      chats[other] = {text: m.text, ts: m.ts};
+      loadUsers();
+    }
+  };
+  ws.onclose = () => setTimeout(connect, 3000);
+}
+
+function send(){
+  const text = $("m-input").value.trim();
+  if(!text || peer == null) return;
+  const local = {from: me.id, to: peer, text: text, ts: new Date().toISOString()};
+  addMsg(local, true);
+  chats[peer] = {text: text, ts: local.ts};
+  if(ws && ws.readyState === 1) ws.send(JSON.stringify({type:"msg", to: peer, text: text}));
+  $("m-input").value = "";
+  loadUsers();
+}
+
+$("m-send").onclick = send;
+$("m-input").addEventListener("keydown", e => { if(e.key === "Enter") send(); });
+
+$("tab-login").onclick = () => { mode = "login"; $("tab-login").classList.add("on"); $("tab-register").classList.remove("on"); $("a-go").textContent = "Войти"; $("a-err").textContent = ""; };
+$("tab-register").onclick = () => { mode = "register"; $("tab-register").classList.add("on"); $("tab-login").classList.remove("on"); $("a-go").textContent = "Создать аккаунт"; $("a-err").textContent = ""; };
+$("a-go").onclick = async () => {
+  $("a-err").textContent = "";
+  try{
+    const j = await api("/api/" + mode, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({name: $("a-name").value, password: $("a-pass").value})
+    });
+    $("auth").classList.add("hidden");
+    start(j);
+  }catch(err){ $("a-err").textContent = err.message; }
+};
+
+function start(user){
+  me = user;
+  $("app").classList.remove("hidden");
+  $("me-name").textContent = "Вы: " + user.name;
+  $("logout").onclick = async () => { try{ await api("/api/logout", {method:"POST"}); }catch(e){} location.reload(); };
+  loadUsers(); connect();
+}
+
+(async () => {
+  try{
+    const s = await api("/api/session");
+    if(s.user){ start(s.user); return; }
+  }catch(e){}
+  $("auth").classList.remove("hidden");
+})();
+</script>
+</body>
+</html>
